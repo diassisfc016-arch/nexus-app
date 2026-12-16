@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS — rede social</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#09070f;--panel:#151020;--panel2:#201631;--purple:#9b5cff;--pink:#c05cff;--text:#f7f2ff;--muted:#a99bb9;--line:#332544}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#24123c 0,#09070f 48%);color:var(--text);font:15px system-ui,Arial;min-height:100vh}
+header{position:sticky;top:0;background:#0c0914ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;z-index:2}
+.logo{font-size:25px;font-weight:900;letter-spacing:4px;color:#c69cff}.logo span{color:white}
+main{max-width:680px;margin:24px auto;padding:0 14px}.panel,.post,.auth{background:linear-gradient(145deg,#191226,#100c18);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 12px 35px #0005}
+h2{margin:0 0 12px;font-size:19px}p{color:var(--muted);line-height:1.5}input,textarea{width:100%;background:#0d0a13;color:white;border:1px solid #49365f;border-radius:11px;padding:12px;margin:6px 0 12px;font:inherit}textarea{min-height:85px;resize:vertical}
+button{border:0;border-radius:11px;padding:11px 15px;background:linear-gradient(100deg,#8d43ef,#bd55e9);color:white;font-weight:750;cursor:pointer;margin:3px}button.secondary{background:#2a2038;border:1px solid #49365f}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button{flex:1}.posthead{display:flex;justify-content:space-between;gap:10px;align-items:center}.username{font-weight:800;color:#d5b7ff}.postbody{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}.status{padding:10px;border-radius:10px;background:#211632;color:#d9c5ff;margin:10px 0}.danger{color:#ffb4c2}.foot{font-size:12px;text-align:center;color:#887a99;margin:25px}
+</style></head>
+<body>
+<header><div class="logo">NE<span>X</span>US</div><div class="muted" id="who">rede social</div></header>
+<main>
+<section id="setup" class="panel">
+<h2>Conectar ao seu projeto</h2>
+<p>Use o endereço do projeto e a chave <b>publishable</b> (ou <b>anon</b> na interface antiga) do Supabase. Nunca use uma chave <b>secret</b> ou <b>service_role</b> aqui.</p>
+<label class="muted">Project URL</label><input id="url" placeholder="https://seu-projeto.supabase.co" autocomplete="off">
+<label class="muted">Publishable key / anon key</label><textarea id="key" placeholder="Cole aqui sua chave pública (não envie para ninguém)" style="min-height:65px"></textarea>
+<button id="connect">Conectar NEXUS</button><div id="setupmsg" class="muted"></div>
+</section>
+<section id="auth" class="auth hidden">
+<h2>Bem-vindo ao NEXUS</h2><div class="tabs"><button id="showlogin">Entrar</button><button class="secondary" id="showsignup">Criar conta</button></div>
+<div id="signupfields" class="hidden"><label class="muted">Nome de usuário (3 a 24 caracteres)</label><input id="username" placeholder="ex.: diassis123"><label class="muted">Nome de exibição</label><input id="display" placeholder="Seu nome"></div>
+<label class="muted">E-mail</label><input id="email" type="email" placeholder="voce@email.com">
+<label class="muted">Senha</label><input id="password" type="password" placeholder="Sua senha">
+<button id="authgo">Entrar</button><div id="authmsg" class="muted"></div>
+</section>
+<section id="app" class="hidden">
+<div class="panel"><div class="posthead"><div><h2>Seu feed</h2><div class="muted">Compartilhe uma ideia com a comunidade.</div></div><button class="secondary" id="logout">Sair</button></div>
+<textarea id="postbody" maxlength="2200" placeholder="O que está acontecendo?"></textarea><button id="publish">Publicar</button><div id="feedmsg" class="muted"></div></div>
+<div class="tabs"><button id="feedtab">Feed</button><button class="secondary" id="profiletab">Meu perfil</button><button class="secondary" id="findtab">Buscar pessoas</button><button class="secondary" id="requesttab">Solicitações</button></div>
+<div id="content"></div>
+</section>
+<div class="foot">NEXUS • versão inicial de teste • cuide da sua privacidade</div>
+</main>
+<script>
+let sb=null,user=null,mode='login';
+const $=id=>document.getElementById(id);
+function msg(id,t){$(id).textContent=t}
+function showMode(m){mode=m;$('signupfields').classList.toggle('hidden',m!=='signup');$('authgo').textContent=m==='signup'?'Criar conta':'Entrar';$('showlogin').className=m==='login'?'':'secondary';$('showsignup').className=m==='signup'?'':'secondary';msg('authmsg','')}
+$('showlogin').onclick=()=>showMode('login');$('showsignup').onclick=()=>showMode('signup');
+$('connect').onclick=async()=>{let u=$('url').value.trim(),k=$('key').value.trim();if(!u.startsWith('https://')||!k){msg('setupmsg','Confira o Project URL e a chave pública.');return}try{sb=window.supabase.createClient(u,k);let {error}=await sb.auth.getSession();if(error)throw error;$('setup').classList.add('hidden');$('auth').classList.remove('hidden');msg('setupmsg','Conectado.');}catch(e){msg('setupmsg','Não foi possível conectar: '+e.message)}};
+$('authgo').onclick=async()=>{if(!sb)return;let email=$('email').value.trim(),password=$('password').value;if(!email||!password){msg('authmsg','Preencha e-mail e senha.');return}try{if(mode==='signup'){let username=$('username').value.trim().toLowerCase(),display=$('display').value.trim();if(!/^[a-z0-9_]{3,24}$/.test(username)){msg('authmsg','Use 3–24 caracteres: letras minúsculas, números ou _.');return}let {data,error}=await sb.auth.signUp({email,password,options:{data:{username,display_name:display}}});if(error)throw error;msg('authmsg',data.session?'Conta criada!':'Conta criada. Confira seu e-mail para confirmar o cadastro.');if(data.session)await loadUser()}else{let {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await loadUser()}}catch(e){msg('authmsg',e.message)}};
+async function loadUser(){let {data:{user:u}}=await sb.auth.getUser();user=u;if(!user)return;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=user.email||'conectado';await feed()}
+$('logout').onclick=async()=>{await sb.auth.signOut();user=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');$('who').textContent='rede social'};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function feed(){let c=$('content');c.innerHTML='<div class="panel">Carregando publicações…</div>';let {data,error}=await sb.from('posts').select('id,user_id,body,created_at,profiles(username,display_name),likes(user_id),comments(id)').order('created_at',{ascending:false}).limit(40);if(error){c.innerHTML='<div class="panel danger">'+esc(error.message)+'</div>';return}c.innerHTML='';for(let p of data){let liked=p.likes?.some(x=>x.user_id===user.id);let el=document.createElement('article');el.className='post';el.innerHTML=`<div class="posthead"><span class="username">@${esc(p.profiles?.username||'usuário')}</span><span class="muted">${new Date(p.created_at).toLocaleString('pt-BR')}</span></div><div class="postbody">${esc(p.body)}</div><div class="row"><button class="secondary like">${liked?'♥ Curtido':'♡ Curtir'} (${p.likes?.length||0})</button><button class="secondary commentbtn">Comentar (${p.comments?.length||0})</button></div><div class="commentarea hidden"><input placeholder="Escreva um comentário"><button>Enviar</button></div><div class="muted" data-msg></div>`;let like=el.querySelector('.like');like.onclick=async()=>{let q=sb.from('likes');let r=liked?await q.delete().eq('user_id',user.id).eq('post_id',p.id):await q.insert({user_id:user.id,post_id:p.id});if(r.error)el.querySelector('[data-msg]').textContent=r.error.message;else feed()};let ca=el.querySelector('.commentarea');el.querySelector('.commentbtn').onclick=()=>ca.classList.toggle('hidden');ca.querySelector('button').onclick=async()=>{let body=ca.querySelector('input').value.trim();if(!body)return;let r=await sb.from('comments').insert({user_id:user.id,post_id:p.id,body});if(r.error)el.querySelector('[data-msg]').textContent=r.error.message;else feed()};c.append(el)}if(!data.length)c.innerHTML='<div class="panel">Ainda não há publicações. Seja a primeira pessoa a publicar!</div>'}
+$('publish').onclick=async()=>{let body=$('postbody').value.trim();if(!body){msg('feedmsg','Escreva algo antes de publicar.');return}let {error}=await sb.from('posts').insert({user_id:user.id,body});if(error)msg('feedmsg',error.message);else{$('postbody').value='';msg('feedmsg','Publicado!');feed()}};
+$('feedtab').onclick=()=>feed();
+$('profiletab').onclick=async()=>{let {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();$('content').innerHTML=error?'<div class="panel">'+esc(error.message)+'</div>':`<div class="panel"><h2>Meu perfil</h2><label class="muted">Nome de exibição</label><input id="dname" value="${esc(data.display_name)}"><label class="muted">Bio</label><textarea id="bio">${esc(data.bio)}</textarea><button id="saveprofile">Salvar perfil</button><div id="profmsg" class="muted"></div></div>`;$('saveprofile')?.addEventListener('click',async()=>{let r=await sb.from('profiles').update({display_name:$('dname').value,bio:$('bio').value}).eq('id',user.id);msg('profmsg',r.error?r.error.message:'Perfil atualizado!')})};
+$('findtab').onclick=async()=>{let {data,error}=await sb.from('profiles').select('id,username,display_name,bio').neq('id',user.id).limit(40);$('content').innerHTML=error?'<div class="panel">'+esc(error.message)+'</div>':'';for(let p of data||[]){let el=document.createElement('div');el.className='panel';el.innerHTML=`<b class="username">@${esc(p.username)}</b><div>${esc(p.display_name)}</div><p>${esc(p.bio)}</p><button>Solicitar para seguir</button><span class="muted"></span>`;el.querySelector('button').onclick=async()=>{let r=await sb.from('follows').insert({follower_id:user.id,following_id:p.id,status:'pending'});el.querySelector('span').textContent=r.error?(r.error.code==='23505'?'Você já enviou uma solicitação.':r.error.message):'Solicitação enviada!';};$('content').append(el)}};
+$('requesttab').onclick=async()=>{let {data,error}=await sb.from('follows').select('follower_id,status,profiles!follows_follower_id_fkey(username)').eq('following_id',user.id).eq('status','pending');$('content').innerHTML=error?'<div class="panel">'+esc(error.message)+'</div>':'';for(let f of data||[]){let el=document.createElement('div');el.className='panel';el.innerHTML=`<b>@${esc(f.profiles?.username||'usuário')}</b> quer seguir você <button>Aceitar</button><button class="secondary">Recusar</button>`;let buttons=el.querySelectorAll('button');buttons[0].onclick=()=>decide(f.follower_id,'accepted');buttons[1].onclick=()=>decide(f.follower_id,'rejected');$('content').append(el)}if(!data?.length&&!error)$('content').innerHTML='<div class="panel">Nenhuma solicitação pendente.</div>'};
+async function decide(id,status){let r=await sb.from('follows').update({status}).eq('follower_id',id).eq('following_id',user.id);if(r.error)alert(r.error.message);else $('requesttab').click()}
+(async()=>{if(sb)return;})();
+</script></body></html>
